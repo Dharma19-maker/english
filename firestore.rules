@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each person can read and write only their own data. Everything else is refused.
+    match /users/{uid}/{list}/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && list in ['days', 'fixes', 'chats', 'prefs']
+        && request.resource.data.size() <= 10;
+    }
+  }
+}
