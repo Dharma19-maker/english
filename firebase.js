@@ -1,7 +1,8 @@
 // Everything that talks to Google or the browser's speech engine lives here. index.html holds the app itself.
 // Plain scripts, not modules, so the page still works when index.html is opened straight from a folder.
 const G = (() => {
-const configured = ![...Object.values(firebaseConfig), recaptchaKey].includes("PASTE_HERE");
+const configured = !Object.values(firebaseConfig).includes("PASTE_HERE");
+const aiReady = recaptchaKey !== "PASTE_HERE"; // Google refuses AI calls without App Check
 const online = location.protocol.startsWith("http"); // Google login refuses pages opened from a folder
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/firebase-";
 let F = null, auth, store, model, google;
@@ -11,7 +12,7 @@ async function load() {
   const f = Object.assign({}, ...parts);
   const app = f.initializeApp(firebaseConfig);
   if (location.hostname === "localhost") self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; // prints a debug token in the console
-  f.initializeAppCheck(app, { provider: new f.ReCaptchaEnterpriseProvider(recaptchaKey), isTokenAutoRefreshEnabled: true });
+  if (aiReady) f.initializeAppCheck(app, { provider: new f.ReCaptchaEnterpriseProvider(recaptchaKey), isTokenAutoRefreshEnabled: true });
   auth = f.getAuth(app);
   store = f.getFirestore(app);
   model = f.getGenerativeModel(f.getAI(app, { backend: new f.GoogleAIBackend() }), {
@@ -52,6 +53,7 @@ const db = {
 /* AI replies */
 const ai = {
   async json(prompt) {
+    if (!aiReady) throw { code: "no_ai" };
     try {
       const r = await model.generateContent(prompt);
       return JSON.parse(r.response.text());
