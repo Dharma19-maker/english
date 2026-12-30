@@ -458,6 +458,7 @@ const lock=o=>{$('login').disabled=$('create').disabled=o};
 async function signIn(){
   if(!G.online)return say('Google login works only on a website, not on a file opened from your computer. Tap Try without an account for now, or follow README.md to put it online.');
   if(!G.configured)return say('Google login isn\'t set up yet. Fill in config.js, as README.md explains, or tap Try without an account.');
+  if(G.signedIn())return location.reload();
   lock(true);say('Choose your Google account in the window that opened.');
   try{await G.login()}
   catch(e){lock(false);const c=e&&e.code||'';console.error(e);say(c==='not-loaded'?'Google is still loading or is blocked on this network. Wait a few seconds and try again.':/popup-closed|cancelled/.test(c)?'Login was cancelled. Tap the button to try again.':/popup-blocked/.test(c)?'Your browser blocked the Google window. Allow pop-ups for this site and try again.':/network/.test(c)?'No internet connection. Check it and try again.':/unauthorized-domain/.test(c)?'This web address isn\'t allowed yet. Add it under Authentication, Settings, Authorized domains in Firebase.':/configuration-not-found|operation-not-allowed/.test(c)?'Google login isn\'t turned on yet. In Firebase, open Authentication, Sign-in method, Google, and enable it.':'Google login didn\'t work. Please try again.'+(c?' Error: '+c:''))}
@@ -477,7 +478,8 @@ G.onUser(async u=>{
     fixes=b.map(x=>({id:x.id,...x.data()}));chats=c.map(x=>x.data());if(g.exists)prof=g.data();
     loaded=true;lock(false);say('Log in to save your speaking time, corrections and daily progress.');useProf();drawToday();
     prof.name?enter():register();
-  }catch(e){console.error(e);uid=db=ask=person=null;lock(false);inside=false;page(false);say('You\'re logged in, but your progress couldn\'t be loaded. Check your internet and reload the page.')}
+  }catch(e){console.error(e);uid=db=ask=person=null;lock(false);inside=false;page(false);const c=String(e&&e.code||'');
+    say('You\'re logged in, but your progress couldn\'t be loaded. '+(/permission-denied/.test(c)?'The database is refusing access: publish firestore.rules in Firebase, under Firestore, Rules.':/not-found|unavailable|failed-precondition/.test(c)?'Check your internet. If this site is new, create the Firestore database in Firebase, named (default).':'Error: '+(c||'unknown')+'.')+' Then tap Log in with Google.')}
 });
 $('rdelete').onclick=async()=>{
   const b=$('rdelete');if(b.textContent==='Delete my account'){b.textContent='Tap again to delete everything';return}

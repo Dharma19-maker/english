@@ -28,6 +28,7 @@ if (loading) loading.catch(e => console.error("Google's scripts didn't load", e)
 
 /* accounts */
 const login = async () => { if (!F) throw { code: "not-loaded" }; return F.signInWithPopup(auth, google); };
+const signedIn = () => !!(auth && auth.currentUser);
 const logout = () => F.signOut(auth);
 const onUser = f => loading && loading.then(() => F.onAuthStateChanged(auth, f), () => {});
 async function removeAccount() {
@@ -96,5 +97,5 @@ function makeMic() {
 }
 const mic = Recognition ? makeMic() : null;
 
-return { configured, online, login, logout, onUser, removeAccount, db, ai, mic };
+return { configured, online, signedIn, login, logout, onUser, removeAccount, db, ai, mic };
 })();
